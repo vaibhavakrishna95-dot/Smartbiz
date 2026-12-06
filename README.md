@@ -1,4 +1,4 @@
- # SmartBiz – Operational Intelligence Management System
+# SmartBiz – Operational Intelligence Management System
 
 > **A web-based platform connecting business operations, monitoring performance telemetry, and providing AI-powered operational intelligence.**
 
