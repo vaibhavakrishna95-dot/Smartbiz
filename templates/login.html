@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In – SmartBiz Operational Intelligence</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .login-card {
+            background: #ffffff;
+            border-radius: var(--radius-xl);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+            width: 100%;
+            max-width: 440px;
+            padding: 40px 36px;
+        }
+        .login-brand {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .login-logo {
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: white;
+            box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35);
+            margin-bottom: 12px;
+        }
+        .demo-roles-container {
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px dashed var(--border-color);
+        }
+        .demo-btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="login-brand">
+            <div class="login-logo">
+                <i class="ph ph-chart-polar"></i>
+            </div>
+            <h2 style="font-size: 22px; font-weight: 800; color: #0f172a; letter-spacing: -0.5px;">SmartBiz</h2>
+            <p style="font-size: 13.5px; color: #64748b; margin-top: 4px;">Operational Intelligence Management System</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert-banner alert-banner-{{ category }}" style="margin-bottom: 20px;">
+                        <div>{{ message }}</div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('login') }}">
+            <div class="form-group">
+                <label class="form-label" for="username">Username</label>
+                <div style="position: relative;">
+                    <input type="text" id="username" name="username" class="form-control" placeholder="e.g. admin" required autofocus>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="password">Password</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 8px;">
+                <i class="ph ph-sign-in"></i> Sign In to Portal
+            </button>
+        </form>
+
+        <div class="demo-roles-container">
+            <div style="font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; text-align: center;">
+                Quick Demo Access (1-Click)
+            </div>
+            <div class="demo-btn-group">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="setDemoCredentials('admin', 'admin123')">
+                    <i class="ph ph-shield-check" style="color: #4f46e5;"></i> Admin Demo
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="setDemoCredentials('staff', 'staff123')">
+                    <i class="ph ph-user" style="color: #10b981;"></i> Staff Demo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function setDemoCredentials(user, pass) {
+            document.getElementById('username').value = user;
+            document.getElementById('password').value = pass;
+            document.querySelector('form').submit();
+        }
+    </script>
+</body>
+</html>

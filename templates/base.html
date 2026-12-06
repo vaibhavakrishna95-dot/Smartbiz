@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SmartBiz{% endblock %} – Operational Intelligence Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Phosphor Icons CDN for modern SaaS icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        .ph { vertical-align: middle; font-size: 1.15em; }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand-section">
+                <div class="brand-logo-icon">
+                    <i class="ph ph-chart-polar"></i>
+                </div>
+                <div>
+                    <div class="brand-title">SmartBiz</div>
+                    <div class="brand-subtitle">Operational Intel</div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section-label">Core Operations</div>
+                
+                <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <i class="ph ph-squares-four"></i>
+                    <span>Admin Dashboard</span>
+                </a>
+
+                <a href="{{ url_for('sales') }}" class="nav-link {% if request.endpoint == 'sales' %}active{% endif %}">
+                    <i class="ph ph-receipt"></i>
+                    <span>Sales Management</span>
+                </a>
+
+                <a href="{{ url_for('inventory') }}" class="nav-link {% if request.endpoint == 'inventory' %}active{% endif %}">
+                    <i class="ph ph-package"></i>
+                    <span>Inventory & Stock</span>
+                </a>
+
+                <a href="{{ url_for('orders') }}" class="nav-link {% if request.endpoint == 'orders' %}active{% endif %}">
+                    <i class="ph ph-shopping-cart"></i>
+                    <span>Order Tracking</span>
+                </a>
+
+                <div class="nav-section-label">Intelligence & Insights</div>
+
+                <a href="{{ url_for('analytics') }}" class="nav-link {% if request.endpoint == 'analytics' %}active{% endif %}">
+                    <i class="ph ph-sparkle"></i>
+                    <span>Analytics & AI</span>
+                    <span class="ai-badge" style="margin-left: auto; font-size: 9px; padding: 1px 6px;">AI</span>
+                </a>
+
+                <a href="{{ url_for('alerts') }}" class="nav-link {% if request.endpoint == 'alerts' %}active{% endif %}">
+                    <i class="ph ph-bell-ringing"></i>
+                    <span>Alert Center</span>
+                    {% if unread_alerts_count > 0 %}
+                    <span class="nav-badge">{{ unread_alerts_count }}</span>
+                    {% endif %}
+                </a>
+
+                <a href="{{ url_for('reports') }}" class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}">
+                    <i class="ph ph-file-text"></i>
+                    <span>Reports & Exports</span>
+                </a>
+
+                {% if session.get('role') == 'Admin' %}
+                <div class="nav-section-label">Administration</div>
+                <a href="{{ url_for('employees') }}" class="nav-link {% if request.endpoint == 'employees' %}active{% endif %}">
+                    <i class="ph ph-users-three"></i>
+                    <span>Employee Management</span>
+                </a>
+                {% endif %}
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-profile-badge">
+                    <div class="user-avatar">
+                        {{ session.get('full_name', 'U')[:1] }}
+                    </div>
+                    <div class="user-info">
+                        <div class="user-name">{{ session.get('full_name', 'User') }}</div>
+                        <div class="user-role-tag">{{ session.get('role', 'Staff') }} • {{ session.get('department', 'Ops') }}</div>
+                    </div>
+                    <a href="{{ url_for('logout') }}" title="Sign Out" style="color: #94a3b8; font-size: 18px; margin-left: auto;">
+                        <i class="ph ph-sign-out"></i>
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="main-wrapper">
+            <!-- Top Header -->
+            <header class="topbar">
+                <div class="system-status-indicator">
+                    <span class="status-dot-pulse"></span>
+                    <span>System Operational • Real-Time Engine Active</span>
+                </div>
+
+                <div class="topbar-right">
+                    <a href="{{ url_for('sales') }}" class="btn btn-primary btn-sm">
+                        <i class="ph ph-plus-circle"></i> Record Sale
+                    </a>
+
+                    <a href="{{ url_for('alerts') }}" class="topbar-btn" title="System Alerts">
+                        <i class="ph ph-bell"></i>
+                        <span>Alerts</span>
+                        {% if unread_alerts_count > 0 %}
+                        <span style="background: #ef4444; color: white; border-radius: 999px; font-size: 10px; padding: 1px 6px; font-weight: 700;">
+                            {{ unread_alerts_count }}
+                        </span>
+                        {% endif %}
+                    </a>
+
+                    <a href="{{ url_for('logout') }}" class="topbar-btn" title="Sign Out">
+                        <i class="ph ph-sign-out"></i> Logout
+                    </a>
+                </div>
+            </header>
+
+            <!-- Main Body -->
+            <main class="content-body">
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert-banner alert-banner-{{ category }}">
+                                <div>
+                                    <i class="ph ph-info" style="margin-right: 6px;"></i>
+                                    {{ message }}
+                                </div>
+                                <button onclick="this.parentElement.remove()" style="background:none; border:none; cursor:pointer; color:inherit; font-size:16px;">&times;</button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Global Helpers and Modals Script -->
+    <script>
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            if(modal) modal.classList.add('active');
+        }
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if(modal) modal.classList.remove('active');
+        }
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal-overlay')) {
+                event.target.classList.remove('active');
+            }
+        };
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

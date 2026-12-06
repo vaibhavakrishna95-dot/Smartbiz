@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block title %}Order Tracking & Fulfillment{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Customer Order Management</h1>
+        <p class="page-desc">Track multi-stage fulfillment, order statuses, customer shipping details, and items dispatched.</p>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('createOrderModal')">
+        <i class="ph ph-plus-circle"></i> Create Customer Order
+    </button>
+</div>
+
+<!-- Status Tabs / Filters -->
+<div style="display: flex; gap: 8px; margin-bottom: 24px; overflow-x: auto; padding-bottom: 4px;">
+    <a href="{{ url_for('orders') }}" class="btn {% if not current_status %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">All Orders</a>
+    <a href="{{ url_for('orders', status='Pending') }}" class="btn {% if current_status == 'Pending' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">Pending</a>
+    <a href="{{ url_for('orders', status='Processing') }}" class="btn {% if current_status == 'Processing' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">Processing</a>
+    <a href="{{ url_for('orders', status='Shipped') }}" class="btn {% if current_status == 'Shipped' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">Shipped</a>
+    <a href="{{ url_for('orders', status='Delivered') }}" class="btn {% if current_status == 'Delivered' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">Delivered</a>
+</div>
+
+<!-- Orders Table -->
+<div class="surface-card">
+    <div class="card-title-bar">
+        <div class="card-title">
+            <i class="ph ph-shopping-cart" style="color: #4f46e5;"></i>
+            <span>Orders List</span>
+        </div>
+        <span style="font-size: 13px; color: #64748b;">{{ orders|length }} Orders</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer Name</th>
+                    <th>Date Placed</th>
+                    <th>Destination</th>
+                    <th>Total Value</th>
+                    <th>Status</th>
+                    <th>Change Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in orders %}
+                <tr>
+                    <td>
+                        <strong style="color: #4f46e5;">#ORD-{{ o.order_id }}</strong>
+                    </td>
+                    <td>
+                        <strong style="color: #0f172a;">{{ o.customer_name }}</strong>
+                        <div style="font-size: 11.5px; color: #64748b;">{{ o.customer_email or 'No email' }}</div>
+                    </td>
+                    <td style="color: #64748b; font-size: 12.5px;">{{ o.order_date[:16] }}</td>
+                    <td style="font-size: 12.5px; color: #334155; max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        {{ o.shipping_address or 'Standard Logistics' }}
+                    </td>
+                    <td>
+                        <strong style="color: #047857; font-size: 14.5px;">${{ "{:,.2f}".format(o.total_amount) }}</strong>
+                    </td>
+                    <td>
+                        <span class="status-pill status-{{ o.status|lower }}">
+                            {{ o.status }}
+                        </span>
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('orders') }}" style="display: inline-flex; gap: 6px; align-items: center;">
+                            <input type="hidden" name="action" value="update_status">
+                            <input type="hidden" name="order_id" value="{{ o.order_id }}">
+                            <select name="status" class="form-control" style="padding: 4px 8px; font-size: 12px; width: 115px;" onchange="this.form.submit()">
+                                <option value="Pending" {% if o.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                <option value="Processing" {% if o.status == 'Processing' %}selected{% endif %}>Processing</option>
+                                <option value="Shipped" {% if o.status == 'Shipped' %}selected{% endif %}>Shipped</option>
+                                <option value="Delivered" {% if o.status == 'Delivered' %}selected{% endif %}>Delivered</option>
+                                <option value="Cancelled" {% if o.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                            </select>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: 30px; color: #94a3b8;">
+                        No orders currently recorded.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal: Create Order -->
+<div class="modal-overlay" id="createOrderModal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 style="font-size: 16px; font-weight: 700;">Create Customer Order</h3>
+            <button onclick="closeModal('createOrderModal')" style="background: none; border: none; font-size: 20px; cursor: pointer;">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('orders') }}">
+            <input type="hidden" name="action" value="create_order">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Client / Customer Name</label>
+                    <input type="text" name="customer_name" class="form-control" placeholder="e.g. Acme Studio LLC" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" name="customer_email" class="form-control" placeholder="client@acme.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Shipping Address</label>
+                    <input type="text" name="shipping_address" class="form-control" placeholder="Suite 400, 100 Innovation Blvd, Austin, TX" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Select Primary Product</label>
+                    <select name="product_id" class="form-control" required>
+                        {% for p in products %}
+                        <option value="{{ p.product_id }}">{{ p.name }} (${{ "{:,.2f}".format(p.selling_price) }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Order Quantity</label>
+                    <input type="number" name="quantity" class="form-control" value="2" min="1" max="100" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('createOrderModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="ph ph-check"></i> Place Order</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

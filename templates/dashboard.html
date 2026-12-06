@@ -1,0 +1,342 @@
+{% extends 'base.html' %}
+
+{% block title %}Executive Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Executive Operations Dashboard</h1>
+        <p class="page-desc">Real-time telemetry, financial KPIs, and operational health monitoring.</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <a href="{{ url_for('analytics') }}" class="btn btn-secondary">
+            <i class="ph ph-sparkle" style="color: #6366f1;"></i> AI Insights
+        </a>
+        <button class="btn btn-primary" onclick="openModal('quickSaleModal')">
+            <i class="ph ph-plus-circle"></i> Quick Sale
+        </button>
+    </div>
+</div>
+
+<!-- KPI Cards Grid (Dribbble SaaS Style) -->
+<div class="kpi-grid">
+    <!-- Card 1: Revenue -->
+    <div class="kpi-card kpi-indigo">
+        <div class="kpi-header">
+            <span class="kpi-title">30-Day Revenue</span>
+            <div class="kpi-icon-pill pill-indigo">
+                <i class="ph ph-currency-dollar"></i>
+            </div>
+        </div>
+        <div class="kpi-value">${{ "{:,.2f}".format(kpi.revenue_30d) }}</div>
+        <div class="kpi-footer">
+            <span class="badge-growth {% if kpi.rev_growth >= 0 %}growth-positive{% else %}growth-negative{% endif %}">
+                <i class="ph {% if kpi.rev_growth >= 0 %}ph-trend-up{% else %}ph-trend-down{% endif %}"></i>
+                {{ kpi.rev_growth }}%
+            </span>
+            <span>vs previous 30-day window</span>
+        </div>
+    </div>
+
+    <!-- Card 2: Units Sold & Transactions -->
+    <div class="kpi-card kpi-emerald">
+        <div class="kpi-header">
+            <span class="kpi-title">Units Dispatched</span>
+            <div class="kpi-icon-pill pill-emerald">
+                <i class="ph ph-chart-line-up"></i>
+            </div>
+        </div>
+        <div class="kpi-value">{{ kpi.total_units_sold }} <span style="font-size: 16px; font-weight: 500; color: #64748b;">units</span></div>
+        <div class="kpi-footer">
+            <span class="badge-growth growth-neutral">
+                {{ kpi.transactions_count }} sales events
+            </span>
+            <span>Recorded all-time</span>
+        </div>
+    </div>
+
+    <!-- Card 3: Inventory Health & Alerts -->
+    <div class="kpi-card {% if kpi.low_stock_count > 0 %}kpi-rose{% else %}kpi-cyan{% endif %}">
+        <div class="kpi-header">
+            <span class="kpi-title">Inventory Health</span>
+            <div class="kpi-icon-pill {% if kpi.low_stock_count > 0 %}pill-rose{% else %}pill-cyan{% endif %}">
+                <i class="ph ph-package"></i>
+            </div>
+        </div>
+        <div class="kpi-value">
+            {{ kpi.low_stock_count }} 
+            <span style="font-size: 15px; font-weight: 600; color: {% if kpi.low_stock_count > 0 %}#ef4444{% else %}#10b981{% endif %};">
+                {% if kpi.low_stock_count > 0 %}Low Stock Warnings{% else %}Healthy Levels{% endif %}
+            </span>
+        </div>
+        <div class="kpi-footer">
+            <span>Asset Valuation: <strong>${{ "{:,.2f}".format(kpi.inventory_retail_val) }}</strong></span>
+        </div>
+    </div>
+
+    <!-- Card 4: Customer Orders -->
+    <div class="kpi-card kpi-amber">
+        <div class="kpi-header">
+            <span class="kpi-title">Active Orders</span>
+            <div class="kpi-icon-pill pill-amber">
+                <i class="ph ph-shopping-bag-open"></i>
+            </div>
+        </div>
+        <div class="kpi-value">{{ kpi.total_orders }}</div>
+        <div class="kpi-footer">
+            <span class="status-pill status-pending" style="font-size: 11px;">
+                {{ kpi.pending_orders }} Pending Fulfillment
+            </span>
+            <a href="{{ url_for('orders') }}" style="margin-left: auto; color: #4f46e5; text-decoration: none; font-weight: 600;">View &rarr;</a>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="dashboard-grid-2">
+    <!-- Chart 1: 30-Day Sales Velocity & Revenue -->
+    <div class="surface-card">
+        <div class="card-title-bar">
+            <div class="card-title">
+                <i class="ph ph-chart-line" style="color: #4f46e5;"></i>
+                <span>Sales Revenue Trend (Past 30 Days)</span>
+            </div>
+            <span style="font-size: 12px; color: #64748b; font-weight: 500;">Dynamic Telemetry</span>
+        </div>
+        <div style="height: 280px; position: relative;">
+            <canvas id="salesTrendChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Chart 2: Category Breakdown -->
+    <div class="surface-card">
+        <div class="card-title-bar">
+            <div class="card-title">
+                <i class="ph ph-chart-pie-slice" style="color: #0ea5e9;"></i>
+                <span>Revenue by Category</span>
+            </div>
+        </div>
+        <div style="height: 280px; position: relative;">
+            <canvas id="categoryChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Operations Grid -->
+<div class="dashboard-grid-2">
+    <!-- Recent Transactions Table -->
+    <div class="surface-card">
+        <div class="card-title-bar">
+            <div class="card-title">
+                <i class="ph ph-clock-counter-clockwise" style="color: #10b981;"></i>
+                <span>Recent Transactions</span>
+            </div>
+            <a href="{{ url_for('sales') }}" class="btn btn-secondary btn-sm">View All Sales</a>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Product</th>
+                        <th>Qty</th>
+                        <th>Total</th>
+                        <th>Logged By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in recent_sales %}
+                    <tr>
+                        <td style="color: #64748b; font-size: 12.5px;">{{ s.date }}</td>
+                        <td>
+                            <strong style="color: #0f172a;">{{ s.product_name }}</strong>
+                            <div style="font-size: 11px; color: #64748b;">{{ s.category }}</div>
+                        </td>
+                        <td><strong>{{ s.quantity }}x</strong></td>
+                        <td><span style="color: #059669; font-weight: 700;">${{ "{:,.2f}".format(s.total_amount) }}</span></td>
+                        <td style="font-size: 12px; color: #475569;">{{ s.recorded_by or 'System' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: #94a3b8; padding: 20px;">No sales recorded yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Active Operational Alerts Card -->
+    <div class="surface-card">
+        <div class="card-title-bar">
+            <div class="card-title">
+                <i class="ph ph-warning-circle" style="color: #ef4444;"></i>
+                <span>Operational Alerts</span>
+            </div>
+            <a href="{{ url_for('alerts') }}" class="btn btn-secondary btn-sm">Alerts Hub</a>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            {% for a in active_alerts %}
+            <div style="border-left: 3px solid {% if a.severity == 'critical' %}#ef4444{% elif a.severity == 'warning' %}#f59e0b{% else %}#0ea5e9{% endif %}; background: #f8fafc; padding: 12px 14px; border-radius: 8px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+                    <span class="status-pill status-{{ a.severity }}" style="font-size: 10px; padding: 2px 8px;">
+                        {{ a.alert_type }}
+                    </span>
+                    <span style="font-size: 11px; color: #94a3b8;">{{ a.timestamp[:16] }}</span>
+                </div>
+                <div style="font-size: 12.5px; color: #1e293b; font-weight: 500;">
+                    {{ a.message }}
+                </div>
+            </div>
+            {% else %}
+            <div style="text-align: center; padding: 30px; color: #10b981;">
+                <i class="ph ph-check-circle" style="font-size: 32px; display: block; margin-bottom: 6px;"></i>
+                <div style="font-size: 13.5px; font-weight: 600;">All Systems Operational</div>
+                <div style="font-size: 12px; color: #64748b;">No active operational alerts or bottlenecks.</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Quick Sale -->
+<div class="modal-overlay" id="quickSaleModal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 style="font-size: 16px; font-weight: 700;">Record Instant Sale</h3>
+            <button onclick="closeModal('quickSaleModal')" style="background: none; border: none; font-size: 20px; cursor: pointer;">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('sales') }}">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Select Product</label>
+                    <select name="product_id" class="form-control" required id="quickSaleProduct">
+                        <option value="" disabled selected>Choose product...</option>
+                        <!-- Populated by recent_sales product ids or first products -->
+                        {% for s in recent_sales %}
+                        <option value="{{ s.product_id }}">{{ s.product_name }} (${{ "{:,.2f}".format(s.unit_price) }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Quantity</label>
+                    <input type="number" name="quantity" class="form-control" value="1" min="1" max="100" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Payment Method</label>
+                    <select name="payment_method" class="form-control">
+                        <option value="Credit Card">Credit Card</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Corporate Account">Corporate Account</option>
+                        <option value="Cash">Cash</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('quickSaleModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="ph ph-check"></i> Complete Sale</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Initialize Chart.js Dashboard visualizers
+    document.addEventListener("DOMContentLoaded", function() {
+        // Fetch 30-Day Sales Trend
+        fetch('/api/sales-trend')
+            .then(res => res.json())
+            .then(data => {
+                const ctx = document.getElementById('salesTrendChart').getContext('2d');
+                
+                // Create gradient
+                const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+                gradient.addColorStop(0, 'rgba(79, 70, 229, 0.35)');
+                gradient.addColorStop(1, 'rgba(79, 70, 229, 0.0)');
+
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.labels.map(l => l.slice(5)), // MM-DD
+                        datasets: [{
+                            label: 'Revenue ($)',
+                            data: data.revenues,
+                            borderColor: '#4f46e5',
+                            backgroundColor: gradient,
+                            fill: true,
+                            tension: 0.35,
+                            borderWidth: 2.5,
+                            pointRadius: 3,
+                            pointHoverRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return ' Revenue: $' + context.parsed.y.toLocaleString();
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: '#f1f5f9' },
+                                ticks: {
+                                    callback: function(value) { return '$' + value; }
+                                }
+                            },
+                            x: {
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                });
+            });
+
+        // Fetch Category Distribution Doughnut
+        fetch('/api/category-distribution')
+            .then(res => res.json())
+            .then(data => {
+                const ctx = document.getElementById('categoryChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            data: data.values,
+                            backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6'],
+                            borderWidth: 2,
+                            borderColor: '#ffffff'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { boxWidth: 12, font: { size: 11 } }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return ' ' + context.label + ': $' + context.parsed.toLocaleString();
+                                    }
+                                }
+                            }
+                        },
+                        cutout: '68%'
+                    }
+                });
+            });
+    });
+</script>
+{% endblock %}

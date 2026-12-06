@@ -1,0 +1,254 @@
+{% extends 'base.html' %}
+
+{% block title %}Operational Intelligence & AI Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Operational Intelligence & AI Analytics</h1>
+        <p class="page-desc">Machine Learning demand forecasting, real-time anomaly detection, and automated inventory replenishment intelligence.</p>
+    </div>
+    <div style="display: flex; gap: 8px;">
+        <span class="ai-badge" style="padding: 6px 12px; font-size: 13px;">
+            <i class="ph ph-sparkle"></i> ML Engine: Scikit-Learn Active
+        </span>
+    </div>
+</div>
+
+<!-- SECTION 1: Machine Learning Demand Forecasting -->
+<div class="surface-card" style="margin-bottom: 28px;">
+    <div class="card-title-bar">
+        <div class="card-title">
+            <i class="ph ph-brain" style="color: #6366f1;"></i>
+            <span>Machine Learning Sales & Demand Forecasting</span>
+        </div>
+        <form method="GET" action="{{ url_for('analytics') }}" style="display: flex; gap: 10px; align-items: center;">
+            <label style="font-size: 13px; font-weight: 600; color: #475569;">Select Product:</label>
+            <select name="product_id" class="form-control" style="width: 280px;" onchange="this.form.submit()">
+                {% for p in products %}
+                <option value="{{ p.product_id }}" {% if selected_product_id == p.product_id %}selected{% endif %}>
+                    {{ p.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    {% if forecast %}
+    <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 24px; align-items: center;">
+        <!-- Metrics Column -->
+        <div style="background: #f8fafc; border-radius: var(--radius-md); padding: 20px; border: 1px solid var(--border-color);">
+            <div style="font-size: 13px; font-weight: 700; color: #4f46e5; text-transform: uppercase; margin-bottom: 6px;">
+                7-Day ML Forecast Summary
+            </div>
+            <div style="font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 12px;">
+                {{ forecast.product_name }}
+            </div>
+            
+            <div style="margin-bottom: 16px;">
+                <div style="font-size: 12px; color: #64748b;">Projected 7-Day Demand</div>
+                <div style="font-size: 32px; font-weight: 800; color: #0f172a;">
+                    {{ forecast.total_predicted_demand }} <span style="font-size: 16px; font-weight: 600; color: #64748b;">units</span>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+                <div style="background: white; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <div style="font-size: 11px; color: #64748b;">Daily Velocity</div>
+                    <div style="font-size: 16px; font-weight: 700;">{{ forecast.avg_daily_demand }} u/day</div>
+                </div>
+                <div style="background: white; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+                    <div style="font-size: 11px; color: #64748b;">Model Confidence</div>
+                    <div style="font-size: 16px; font-weight: 700; color: #10b981;">{{ forecast.confidence_score }}%</div>
+                </div>
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; border-top: 1px solid #e2e8f0; padding-top: 12px;">
+                <span style="color: #64748b;">Projected Trajectory:</span>
+                <strong style="color: {% if '+' in forecast.trend %}#10b981{% elif '-' in forecast.trend %}#ef4444{% else %}#4f46e5{% endif %};">
+                    {{ forecast.trend }}
+                </strong>
+            </div>
+        </div>
+
+        <!-- Graph Column -->
+        <div style="height: 260px;">
+            <canvas id="forecastChart"></canvas>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- SECTION 2: Anomaly Detection & Replenishment Recommendations -->
+<div class="dashboard-grid-equal">
+    <!-- Card: Smart Inventory Replenishments -->
+    <div class="surface-card">
+        <div class="card-title-bar">
+            <div class="card-title">
+                <i class="ph ph-shield-warning" style="color: #f59e0b;"></i>
+                <span>Smart Replenishment Recommendations</span>
+            </div>
+            <span class="status-pill status-low">{{ recommendations.replenishments|length }} Needs Attention</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            {% for r in recommendations.replenishments %}
+            <div style="background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; border-radius: var(--radius-md); padding: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+                    <div>
+                        <strong style="font-size: 14px; color: #0f172a;">{{ r.name }}</strong>
+                        <div style="font-size: 11.5px; color: #78350f;">Supplier: {{ r.supplier }}</div>
+                    </div>
+                    <span class="status-pill {% if r.urgency == 'CRITICAL' %}status-critical{% else %}status-pending{% endif %}" style="font-size: 10px;">
+                        {{ r.urgency }}
+                    </span>
+                </div>
+                <div style="display: flex; gap: 16px; font-size: 12px; color: #451a03; margin-top: 8px;">
+                    <div>Current Stock: <strong>{{ r.current_stock }}</strong></div>
+                    <div>Daily Velocity: <strong>{{ r.velocity }} u/d</strong></div>
+                    <div>Stockout: <strong>~{{ r.days_to_stockout }} days</strong></div>
+                </div>
+                <div style="margin-top: 8px; font-size: 12px; color: #92400e; font-weight: 600;">
+                    &rarr; Recommended PO: Reorder <strong>{{ r.recommended_order }} units</strong> immediately.
+                </div>
+            </div>
+            {% else %}
+            <div style="text-align: center; padding: 30px; color: #10b981;">
+                <i class="ph ph-check-circle" style="font-size: 32px; display: block; margin-bottom: 6px;"></i>
+                <div style="font-weight: 600;">All inventory stocks are within safe buffer levels!</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Card: Sales Anomaly Detection -->
+    <div class="surface-card">
+        <div class="card-title-bar">
+            <div class="card-title">
+                <i class="ph ph-activity" style="color: #ef4444;"></i>
+                <span>ML Anomaly Detection (Isolation Forest)</span>
+            </div>
+            <span style="font-size: 12px; color: #64748b;">Automated Pattern Scan</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            {% for a in anomalies %}
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #ef4444; border-radius: var(--radius-md); padding: 12px 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <strong style="font-size: 13px; color: #991b1b;">{{ a.product_name }}</strong>
+                    <span style="font-size: 11px; color: #7f1d1d; font-family: monospace;">{{ a.date }}</span>
+                </div>
+                <div style="font-size: 12px; color: #450a0a;">
+                    Surge Volume: <strong>{{ a.units }} units</strong> (${{ "{:,.2f}".format(a.revenue) }})
+                </div>
+                <div style="font-size: 11px; color: #b91c1c; margin-top: 4px;">
+                    Deviation: Statistically flagged as an unexpected spike vs 30-day baseline distribution.
+                </div>
+            </div>
+            {% else %}
+            <div style="text-align: center; padding: 30px; color: #64748b;">
+                <i class="ph ph-shield-check" style="font-size: 32px; display: block; margin-bottom: 6px; color: #10b981;"></i>
+                <div>No unusual statistical anomalies detected in the current window.</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- SECTION 3: Business Decision Support & Optimization Insights -->
+<div class="surface-card" style="margin-top: 24px;">
+    <div class="card-title-bar">
+        <div class="card-title">
+            <i class="ph ph-lightbulb-filament" style="color: #f59e0b;"></i>
+            <span>Intelligent Decision Support & Inventory Optimization</span>
+        </div>
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <!-- Fast Moving Products -->
+        <div>
+            <h4 style="font-size: 13.5px; font-weight: 700; color: #047857; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                <i class="ph ph-fire"></i> Fast-Moving Products (High Turnover)
+            </h4>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                {% for f in recommendations.fast_moving %}
+                <div style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 10px 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <strong style="font-size: 13px; color: #064e3b;">{{ f.name }}</strong>
+                        <div style="font-size: 11.5px; color: #047857;">Velocity: {{ f.daily_velocity }} units/day</div>
+                    </div>
+                    <span style="font-size: 13px; font-weight: 700; color: #047857;">${{ "{:,.2f}".format(f.revenue_30d) }}</span>
+                </div>
+                {% else %}
+                <p style="font-size: 12px; color: #64748b;">No high-velocity products in this cycle.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Slow Moving & Margin Optimization -->
+        <div>
+            <h4 style="font-size: 13.5px; font-weight: 700; color: #b45309; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;">
+                <i class="ph ph-hourglass-medium"></i> Slow-Moving / Dead Stock Action Plan
+            </h4>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                {% for sm in recommendations.slow_moving %}
+                <div style="background: #fffbeb; border: 1px solid #fed7aa; padding: 10px 14px; border-radius: 8px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <strong style="font-size: 13px; color: #7c2d12;">{{ sm.name }}</strong>
+                        <span style="font-size: 11px; color: #9a3412;">Tied Up: ${{ "{:,.2f}".format(sm.capital_tied_up) }}</span>
+                    </div>
+                    <div style="font-size: 11.5px; color: #9a3412;">{{ sm.action }}</div>
+                </div>
+                {% else %}
+                <p style="font-size: 12px; color: #64748b;">No dormant or slow-moving items detected.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if forecast %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const forecastDays = {{ forecast.daily_forecast|tojson }};
+        const labels = forecastDays.map(f => f.day + ' (' + f.date.slice(5) + ')');
+        const dataUnits = forecastDays.map(f => f.predicted_units);
+
+        const ctx = document.getElementById('forecastChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Predicted Demand (Units)',
+                    data: dataUnits,
+                    backgroundColor: '#6366f1',
+                    borderRadius: 6,
+                    barPercentage: 0.6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(c) {
+                                return ' Projected Demand: ' + c.parsed.y + ' units';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1 }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}

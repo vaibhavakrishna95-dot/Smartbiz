@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Operational Alert Center{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Operational Alert & Notification Center</h1>
+        <p class="page-desc">Real-time alerts triggered by stock runout thresholds, sales anomalies, and system events.</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <form method="POST" action="{{ url_for('alerts') }}">
+            <input type="hidden" name="action" value="mark_all_read">
+            <button type="submit" class="btn btn-secondary">
+                <i class="ph ph-checks"></i> Mark All as Read
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Severity Filters -->
+<div style="display: flex; gap: 8px; margin-bottom: 24px;">
+    <a href="{{ url_for('alerts') }}" class="btn {% if not current_severity %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">All Alerts</a>
+    <a href="{{ url_for('alerts', severity='critical') }}" class="btn {% if current_severity == 'critical' %}btn-danger{% else %}btn-secondary{% endif %} btn-sm">Critical Warnings</a>
+    <a href="{{ url_for('alerts', severity='warning') }}" class="btn {% if current_severity == 'warning' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">Warnings</a>
+    <a href="{{ url_for('alerts', severity='info') }}" class="btn {% if current_severity == 'info' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">Informational</a>
+</div>
+
+<!-- Alerts List -->
+<div class="surface-card">
+    <div class="card-title-bar">
+        <div class="card-title">
+            <i class="ph ph-bell-ringing" style="color: #ef4444;"></i>
+            <span>System Telemetry Alerts</span>
+        </div>
+        <span style="font-size: 13px; color: #64748b;">{{ alerts|length }} Notifications</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+        {% for a in alerts %}
+        <div style="background: {% if a.resolved %}#f8fafc{% elif a.severity == 'critical' %}#fef2f2{% elif a.severity == 'warning' %}#fffbeb{% else %}#f0f9ff{% endif %}; 
+                    border: 1px solid {% if a.resolved %}#e2e8f0{% elif a.severity == 'critical' %}#fecaca{% elif a.severity == 'warning' %}#fde68a{% else %}#bae6fd{% endif %}; 
+                    border-left: 4px solid {% if a.resolved %}#94a3b8{% elif a.severity == 'critical' %}#ef4444{% elif a.severity == 'warning' %}#f59e0b{% else %}#0ea5e9{% endif %}; 
+                    padding: 16px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+            <div style="flex: 1;">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 6px;">
+                    <span class="status-pill status-{{ a.severity }}" style="font-size: 11px;">
+                        {{ a.alert_type }}
+                    </span>
+                    <span style="font-size: 12px; color: #64748b;">{{ a.timestamp }}</span>
+                    {% if a.resolved %}
+                    <span class="status-pill status-delivered" style="font-size: 10px; padding: 1px 6px;">
+                        <i class="ph ph-check"></i> Resolved
+                    </span>
+                    {% endif %}
+                </div>
+                <div style="font-size: 13.5px; font-weight: 500; color: #1e293b;">
+                    {{ a.message }}
+                </div>
+            </div>
+
+            {% if not a.resolved %}
+            <form method="POST" action="{{ url_for('alerts') }}">
+                <input type="hidden" name="action" value="resolve">
+                <input type="hidden" name="alert_id" value="{{ a.alert_id }}">
+                <button type="submit" class="btn btn-secondary btn-sm" title="Mark Resolved">
+                    <i class="ph ph-check-circle" style="color: #10b981;"></i> Resolve
+                </button>
+            </form>
+            {% endif %}
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 40px; color: #94a3b8;">
+            <i class="ph ph-bell-slash" style="font-size: 36px; display: block; margin-bottom: 8px;"></i>
+            <div style="font-size: 14px; font-weight: 600;">No alerts found for this filter.</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

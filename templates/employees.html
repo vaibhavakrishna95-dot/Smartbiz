@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}Employee Management & Activity Logs{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Employee & Access Management</h1>
+        <p class="page-desc">Role-based access control, staff roster, and comprehensive system operational audit trail.</p>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('addEmployeeModal')">
+        <i class="ph ph-user-plus"></i> Add Employee
+    </button>
+</div>
+
+<!-- Employees Roster -->
+<div class="surface-card" style="margin-bottom: 28px;">
+    <div class="card-title-bar">
+        <div class="card-title">
+            <i class="ph ph-users-three" style="color: #4f46e5;"></i>
+            <span>Authorized Team Members</span>
+        </div>
+        <span style="font-size: 13px; color: #64748b;">{{ staff|length }} Active Accounts</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Full Name</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Department</th>
+                    <th>Account Created</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in staff %}
+                <tr>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <div class="user-avatar" style="width: 32px; height: 32px; font-size: 12px;">
+                                {{ u.full_name[:1] }}
+                            </div>
+                            <strong style="color: #0f172a;">{{ u.full_name }}</strong>
+                        </div>
+                    </td>
+                    <td style="font-family: monospace; color: #475569;">@{{ u.username }}</td>
+                    <td>
+                        <span class="status-pill {% if u.role == 'Admin' %}status-processing{% else %}status-delivered{% endif %}">
+                            {{ u.role }}
+                        </span>
+                    </td>
+                    <td>{{ u.department }}</td>
+                    <td style="font-size: 12.5px; color: #64748b;">{{ u.created_at[:10] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Activity Audit Trail -->
+<div class="surface-card">
+    <div class="card-title-bar">
+        <div class="card-title">
+            <i class="ph ph-clipboard-text" style="color: #0ea5e9;"></i>
+            <span>System Activity Audit Logs</span>
+        </div>
+        <span style="font-size: 12px; color: #64748b;">Tamper-proof event log</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>User</th>
+                    <th>Module</th>
+                    <th>Action</th>
+                    <th>Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for l in logs %}
+                <tr>
+                    <td style="font-size: 12px; color: #64748b; font-family: monospace;">{{ l.timestamp }}</td>
+                    <td>
+                        <strong style="color: #1e293b; font-size: 13px;">{{ l.full_name or 'System Automated' }}</strong>
+                        {% if l.role %}<span style="font-size: 11px; color: #64748b;">({{ l.role }})</span>{% endif %}
+                    </td>
+                    <td><span class="status-pill status-pending" style="font-size: 10px;">{{ l.module }}</span></td>
+                    <td><strong>{{ l.action }}</strong></td>
+                    <td style="font-size: 12.5px; color: #334155;">{{ l.details }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 20px; color: #94a3b8;">No activity logged.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal: Add Employee -->
+<div class="modal-overlay" id="addEmployeeModal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 style="font-size: 16px; font-weight: 700;">Add Employee Account</h3>
+            <button onclick="closeModal('addEmployeeModal')" style="background: none; border: none; font-size: 20px; cursor: pointer;">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('employees') }}">
+            <input type="hidden" name="action" value="add_employee">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" name="full_name" class="form-control" placeholder="e.g. Jordan Lee" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    <input type="text" name="username" class="form-control" placeholder="e.g. jlee" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Initial Password</label>
+                    <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div class="form-group">
+                        <label class="form-label">Assigned Role</label>
+                        <select name="role" class="form-control">
+                            <option value="Employee">Employee (Standard)</option>
+                            <option value="Admin">Administrator (Full Access)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Department</label>
+                        <select name="department" class="form-control">
+                            <option value="Operations">Operations</option>
+                            <option value="Inventory & Sales">Inventory & Sales</option>
+                            <option value="Fulfillment">Fulfillment</option>
+                            <option value="Finance & Analytics">Finance & Analytics</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('addEmployeeModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="ph ph-check"></i> Create Account</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

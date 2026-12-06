@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+
+{% block title %}Sales Management{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Sales Management & Transactions</h1>
+        <p class="page-desc">Track real-time transactions, process point-of-sale entries, and analyze order channels.</p>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('addSaleModal')">
+        <i class="ph ph-plus-circle"></i> Record New Sale
+    </button>
+</div>
+
+<!-- Filters Bar -->
+<div class="surface-card" style="padding: 16px; margin-bottom: 24px;">
+    <form method="GET" action="{{ url_for('sales') }}" style="display: flex; gap: 14px; align-items: center; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 200px;">
+            <input type="text" name="product" class="form-control" placeholder="Search by product name..." value="{{ request.args.get('product', '') }}">
+        </div>
+        <div style="width: 180px;">
+            <select name="category" class="form-control">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                <option value="{{ cat }}" {% if current_category == cat %}selected{% endif %}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="width: 160px;">
+            <select name="date_range" class="form-control">
+                <option value="">All Time</option>
+                <option value="7d" {% if current_date_filter == '7d' %}selected{% endif %}>Last 7 Days</option>
+                <option value="30d" {% if current_date_filter == '30d' %}selected{% endif %}>Last 30 Days</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-secondary"><i class="ph ph-funnel"></i> Filter</button>
+        <a href="{{ url_for('sales') }}" class="btn btn-secondary" title="Reset Filters"><i class="ph ph-arrow-counter-clockwise"></i></a>
+        <a href="{{ url_for('export_csv', export_type='sales') }}" class="btn btn-secondary" style="margin-left: auto;">
+            <i class="ph ph-download-simple"></i> Export CSV
+        </a>
+    </form>
+</div>
+
+<!-- Sales Transactions Table -->
+<div class="surface-card">
+    <div class="card-title-bar">
+        <div class="card-title">
+            <i class="ph ph-receipt" style="color: #4f46e5;"></i>
+            <span>Recorded Sales Ledger</span>
+        </div>
+        <span style="font-size: 13px; color: #64748b;">Showing {{ sales|length }} transactions</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Sale ID</th>
+                    <th>Date</th>
+                    <th>Product & Category</th>
+                    <th>Qty</th>
+                    <th>Unit Price</th>
+                    <th>Total Amount</th>
+                    <th>Payment Method</th>
+                    <th>Handled By</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in sales %}
+                <tr>
+                    <td style="font-weight: 600; color: #64748b;">#SAL-{{ s.sale_id }}</td>
+                    <td style="color: #475569; font-size: 13px;">{{ s.date }}</td>
+                    <td>
+                        <strong style="color: #0f172a;">{{ s.product_name }}</strong>
+                        <div style="font-size: 11.5px; color: #64748b;">{{ s.category }}</div>
+                    </td>
+                    <td><span style="font-weight: 700;">{{ s.quantity }}</span></td>
+                    <td>${{ "{:,.2f}".format(s.unit_price) }}</td>
+                    <td><strong style="color: #047857; font-size: 14px;">${{ "{:,.2f}".format(s.total_amount) }}</strong></td>
+                    <td>
+                        <span class="status-pill status-shipped" style="font-size: 11px;">
+                            {{ s.payment_method }}
+                        </span>
+                    </td>
+                    <td style="font-size: 12.5px; color: #475569;">{{ s.recorded_by or 'System Default' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" style="text-align: center; padding: 30px; color: #94a3b8;">
+                        No sales transactions found matching criteria.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal: Record Sale -->
+<div class="modal-overlay" id="addSaleModal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 style="font-size: 16px; font-weight: 700;">Record New Sales Transaction</h3>
+            <button onclick="closeModal('addSaleModal')" style="background: none; border: none; font-size: 20px; cursor: pointer;">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('sales') }}">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Product to Sell</label>
+                    <select name="product_id" class="form-control" required id="modalProductSelect">
+                        <option value="" disabled selected>Select from catalog...</option>
+                        {% for p in products %}
+                        <option value="{{ p.product_id }}">
+                            {{ p.name }} — ${{ "{:,.2f}".format(p.selling_price) }} (Available stock: {{ p.stock_qty }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Units Sold</label>
+                    <input type="number" name="quantity" class="form-control" value="1" min="1" max="500" required>
+                    <small style="color: #64748b; font-size: 11px;">Stock will automatically be decremented from active inventory.</small>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Transaction Date</label>
+                    <input type="date" name="sale_date" class="form-control" value="{{ now.strftime('%Y-%m-%d') }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Payment Channel</label>
+                    <select name="payment_method" class="form-control">
+                        <option value="Credit Card">Credit Card</option>
+                        <option value="Bank Wire">Bank Wire</option>
+                        <option value="Corporate Account">Corporate Account / Invoice</option>
+                        <option value="PayPal">PayPal</option>
+                        <option value="Cash">Cash</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('addSaleModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary"><i class="ph ph-check"></i> Post Transaction</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

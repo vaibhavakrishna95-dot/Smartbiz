@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+
+{% block title %}Business Performance Reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Business Intelligence & Performance Reports</h1>
+        <p class="page-desc">Comprehensive operational telemetry, financial summaries, and data export endpoints.</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <button onclick="window.print()" class="btn btn-secondary">
+            <i class="ph ph-printer"></i> Print Report
+        </button>
+        <a href="{{ url_for('export_csv', export_type='sales') }}" class="btn btn-secondary">
+            <i class="ph ph-file-csv"></i> Export Sales CSV
+        </a>
+        <a href="{{ url_for('export_csv', export_type='inventory') }}" class="btn btn-primary">
+            <i class="ph ph-file-csv"></i> Export Inventory CSV
+        </a>
+    </div>
+</div>
+
+<!-- Section 1: Monthly Financial & Volume Summary -->
+<div class="surface-card" style="margin-bottom: 28px;">
+    <div class="card-title-bar">
+        <div class="card-title">
+            <i class="ph ph-calendar" style="color: #4f46e5;"></i>
+            <span>Monthly Revenue & Sales Performance</span>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th>Transactions Recorded</th>
+                    <th>Total Units Sold</th>
+                    <th>Gross Revenue</th>
+                    <th>Average Order Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in monthly_sales %}
+                <tr>
+                    <td><strong style="color: #0f172a;">{{ m.month }}</strong></td>
+                    <td>{{ m.total_transactions }}</td>
+                    <td><strong>{{ m.total_units }}</strong> units</td>
+                    <td><strong style="color: #047857; font-size: 14.5px;">${{ "{:,.2f}".format(m.total_revenue) }}</strong></td>
+                    <td style="color: #475569;">
+                        ${{ "{:,.2f}".format(m.total_revenue / (m.total_transactions or 1)) }}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" style="text-align: center; color: #94a3b8;">No monthly sales data available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Section 2: Category Profitability & Margin Breakdown -->
+<div class="dashboard-grid-equal">
+    <div class="surface-card">
+        <div class="card-title-bar">
+            <div class="card-title">
+                <i class="ph ph-chart-pie" style="color: #0ea5e9;"></i>
+                <span>Category Profitability Matrix</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Units</th>
+                        <th>Total Revenue</th>
+                        <th>Est. Gross Profit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in category_perf %}
+                    <tr>
+                        <td><strong>{{ c.category }}</strong></td>
+                        <td>{{ c.units_sold }}</td>
+                        <td>${{ "{:,.2f}".format(c.revenue) }}</td>
+                        <td><strong style="color: #10b981;">${{ "{:,.2f}".format(c.gross_profit) }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 3: Top 5 Highest Performing Products -->
+    <div class="surface-card">
+        <div class="card-title-bar">
+            <div class="card-title">
+                <i class="ph ph-trophy" style="color: #f59e0b;"></i>
+                <span>Top Revenue Generating SKUs</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Units Sold</th>
+                        <th>Total Revenue</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tp in top_products %}
+                    <tr>
+                        <td><strong style="color: #0f172a;">{{ tp.name }}</strong></td>
+                        <td style="font-size: 11px; color: #64748b;">{{ tp.category }}</td>
+                        <td><strong>{{ tp.units }}</strong></td>
+                        <td><strong style="color: #047857;">${{ "{:,.2f}".format(tp.revenue) }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
